@@ -453,7 +453,7 @@ body.noscroll{overflow:hidden}
   <!-- TIẾN ĐỘ L4 -->
   <section id="tab-schedule" class="tabpane" hidden>
     <div style="display:grid;gap:20px">
-      <div class="banner">Kế hoạch theo <b>Time Schedule Level 4 – EPS scope – Rev.4</b> (lịch làm việc 7 ngày/tuần). Bấm vào từng công việc để nhập ngày bắt đầu/kết thúc thực tế và % hoàn thành. App so sánh với % kế hoạch tại ngày xét.</div>
+      <div class="banner">Kế hoạch theo <b>Tiến độ HMCV Ô Môn Level 4 – Chi tiết, cập nhật 13/12/2026</b> (thay cho Rev.4; lịch làm việc 7 ngày/tuần). Bấm vào từng công việc để nhập ngày bắt đầu/kết thúc thực tế và % hoàn thành. App so sánh với % kế hoạch tại ngày xét.</div>
       <div class="pkgs" id="pkgCards"></div>
       <div class="grid2">
         <div class="panel scurve">
@@ -461,7 +461,7 @@ body.noscroll{overflow:hidden}
           <div id="scurve"></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>Điểm cần lưu ý trong Rev.4</h2></div>
+          <div class="panel-head"><h2>Điểm cần lưu ý trong tiến độ L4</h2></div>
           <ul class="warnlist" id="l4warn"></ul>
         </div>
       </div>
@@ -932,17 +932,17 @@ function renderSCurve(){
   el.innerHTML='<svg viewBox="0 0 '+Wd+' '+H+'" role="img" aria-label="Tiến độ thực tế so với kế hoạch đã trình, thực tế tại ngày xét '+w.act.toFixed(1)+'%, kế hoạch '+w.plan.toFixed(1)+'%">'+g+
     '<path d="'+area+'" fill="var(--accent)" opacity=".08"/><polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>'+
     '<circle cx="'+x(sp.f)+'" cy="'+y(100)+'" r="3" fill="var(--accent)"/>'+actLine+mk+'</svg>'+
-    '<div class="sc-legend"><span><i class="sw plan"></i>Kế hoạch đã trình (Rev.4)</span><span><i class="sw act"></i>Thực tế (theo % đã cập nhật)</span><span><i class="sw day"></i>Ngày xét '+fmtS(R)+'</span></div>'+
+    '<div class="sc-legend"><span><i class="sw plan"></i>Kế hoạch (cập nhật 13/12/2026)</span><span><i class="sw act"></i>Thực tế (theo % đã cập nhật)</span><span><i class="sw day"></i>Ngày xét '+fmtS(R)+'</span></div>'+
     '<div class="note">Kế hoạch: '+fmt(sp.s)+' → '+fmt(sp.f)+'. '+(R<sp.s?"Ngày xét trước ngày khởi công đầu tiên ("+fmt(sp.s)+"), đường thực tế sẽ hiện khi bắt đầu thi công.":"Đường thực tế dựng lại từ ngày bắt đầu/kết thúc thực tế và % hoàn thành của từng công việc.")+'</div>';
 }
 
 var STATIC_WARN=[
-  "Gia công tại PM: việc “Packaging and Transportation” của cả 5 hạng mục nằm ngoài thời gian tổng của hạng mục (vd. Pipe rack kết thúc 26/12 nhưng đóng gói 24/12 → 02/01/2027).",
-  "Đường ống gas Ô Môn, mục III: tổng hạng mục bắt đầu 12/01/2027, nhưng Site Receiving Inspection (05/01), lắp ống Line 1 (10/01) và sơn dặm (09/01) bắt đầu sớm hơn.",
-  "Lắp ống Line 1 tại Ô Môn từ 10/01/2027, trong khi sơn ống tại xưởng PM đến 11/01 và vận chuyển đến 17/01: cần xác nhận lô ống đầu tiên về kịp.",
-  "Vòi đốt: mục 17, 18 kết thúc 14/08/2027, sau ngày kết thúc tổng 13/08. Từ 17/04 đến 10/07/2027 không có hoạt động (chờ vòi đốt mới?).",
-  "Điện & I&C: Site Receiving Inspection 11–14/03/2027 trước ngày bắt đầu tổng 15/03. Kéo cáp từ thiết bị trường đến tủ CPU/R-PIO chỉ 1 ngày (10/05): nên xem lại thời lượng.",
-  "Đường ống nitơ (mục IV.8): ngày kết thúc trong file nhập dạng chữ “16/07/2027”, app đã đổi thành ngày."
+  "Tiến độ L4 đã cập nhật theo file 13/12/2026: gia công tại PM lùi khởi công từ 15/11 sang 07/12/2026; sàn thao tác, vòi đốt, điện & I&C tại Ô Môn lùi bắt đầu sang 15/04/2027; mốc kết thúc chung giữ 14/08/2027.",
+  "Lắp pipe rack Ô Môn từ 18/01/2027 trong khi pipe rack đóng kiện tại PM đến 15/01 và nghiệm thu vật tư tại công trường 15–17/01: không có dự phòng vận chuyển.",
+  "Đường ống gas Line 1 lắp từ 18/01/2027, spool đóng kiện tại PM 12–17/01: cần xác nhận lô ống đầu tiên về kịp.",
+  "Sàn thao tác tại PM (mục V): file gốc ghi năm 2026 cho ngày bắt đầu (16/01, 21/01, 28/01), app hiểu là năm 2027.",
+  "Vòi đốt: từ 18/05 đến 10/07/2027 không có hoạt động (chờ vòi đốt mới?); mục 6 và 16 trong file chưa có số ngày.",
+  "Điện & I&C: “Site Receiving Inspection” không còn trong tiến độ mới, đang giữ ngày cũ 11–14/03/2027 – cần sửa ngày hoặc xoá."
 ];
 function renderWarn(){
   var acts=S.acts,R=S.ref,out=[];
