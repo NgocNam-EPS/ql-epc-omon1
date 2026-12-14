@@ -51,7 +51,8 @@ try{
   const {initializeApp}=await import(B+"firebase-app.js");
   const A=await import(B+"firebase-auth.js"),F=await import(B+"firebase-firestore.js");
   const app=initializeApp(cfg),auth=A.getAuth(app),fs=F.getFirestore(app);
-  let data=null;
+  let MERGE=false;
+let data=null;
   document.getElementById("login").onclick=async()=>{
     try{await A.signInWithEmailAndPassword(auth,document.getElementById("u").value.trim().toLowerCase()+"@"+(opt.emailDomain||"epc-omon1.app"),document.getElementById("p").value);
       log("Đã đăng nhập: "+auth.currentUser.email,"ok");document.getElementById("f").disabled=false;}
@@ -59,7 +60,7 @@ try{
   };
   document.getElementById("f").onchange=async e=>{
     const file=e.target.files[0];if(!file)return;
-    try{const j=JSON.parse(await file.text());data=j.collections||j;
+    try{const j=JSON.parse(await file.text());data=j.collections||j;MERGE=j.mode==="merge";if(MERGE)log("Chế độ CẬP NHẬT (merge): chỉ ghi đè các trường có trong file, giữ nguyên file đính kèm, ghi chú… đã có."+(j.note?" "+j.note:""));
       log("Đã đọc "+file.name+": "+COLS.filter(c=>Array.isArray(data[c])).map(c=>c+" "+data[c].length).join(", "));
       document.getElementById("go").disabled=false;}
     catch(x){log("File không đúng định dạng JSON: "+x.message,"err");}
@@ -74,6 +75,7 @@ try{
           arr.slice(i,i+400).forEach(o=>{
             const d=JSON.parse(JSON.stringify(o)),id=String(d.id||"");delete d.id;
             if(!id)return;
+            if(MERGE){batch.set(F.doc(fs,c,id),d,{merge:true});total++;return;}
             if(d.pkg&&PKG_ALIAS[d.pkg])d.pkg=PKG_ALIAS[d.pkg];
             if(d.owner&&OWNER_ALIAS[d.owner])d.owner=OWNER_ALIAS[d.owner];
             if(c==="activities"&&!d.owner)d.owner=PKG_OWNER[d.pkg]||"EPS";
