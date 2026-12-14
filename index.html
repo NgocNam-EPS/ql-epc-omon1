@@ -391,7 +391,7 @@ body.noscroll{overflow:hidden}
       <button class="btn sm" id="btnReport" type="button">Báo cáo nhanh</button>
       <button class="btn sm primary" id="btnXlsx" type="button">Xuất Excel</button>
       <span class="sync" id="sync">Đang kết nối…</span>
-      <span class="uchip" id="userChip" hidden><span class="uc-n"><b id="ucName"></b><small id="ucRole"></small></span><button class="btn sm" type="button" id="ucPw">Đổi mật khẩu</button><button class="btn sm" type="button" id="ucAdmin" hidden>Tài khoản</button><button class="btn sm" type="button" id="ucBackup" hidden>Sao lưu JSON</button><button class="btn sm" type="button" id="ucOut">Đăng xuất</button></span>
+      <span class="uchip" id="userChip" hidden><span class="uc-n"><b id="ucName"></b><small id="ucRole"></small></span><button class="btn sm" type="button" id="ucPw">Đổi mật khẩu</button><button class="btn sm" type="button" id="ucAdmin" hidden>Tài khoản</button><button class="btn sm" type="button" id="ucBackup" hidden>Sao lưu JSON</button><a class="btn sm" id="ucImport" href="tools/import.html" target="_blank" rel="noopener" hidden>Nhập dữ liệu</a><button class="btn sm" type="button" id="ucOut">Đăng xuất</button></span>
     </div>
   </div>
   <nav class="tabs" role="tablist">
@@ -779,7 +779,7 @@ function renderOverview(){
   var h2="";
   if(A.length){
     var W=wsum(A,R),SP=span(A),k2=pkgState(A),cnt=function(k){return A.filter(function(a){return ast(a).k===k;}).length;};
-    h2=stage(2,"Tiến độ thi công Level 4","Time Schedule Rev.4 · "+fmt(SP.s)+" → "+fmt(SP.f),k2,
+    h2=stage(2,"Tiến độ thi công Level 4","Tiến độ L4 cập nhật 13/12/2026 · "+fmt(SP.s)+" → "+fmt(SP.f),k2,
       '<div class="stage-bar">'+pp("KH",W.plan,"kh")+pp("TT",W.act,"tt"+(k2.k==="over"?" late":""))+'<div class="note">Thực tế '+W.act.toFixed(1)+'% / kế hoạch '+W.plan.toFixed(1)+'% tại ngày xét</div></div>',
       st4(cnt("over"),"Chậm / quá hạn","bad","l4:over")+st4(cnt("open"),"Đang thi công","acc","l4:active")+st4(cnt("soon"),"Bắt đầu ≤ 14 ngày","warn","l4:soon")+st4(cnt("done")+'<small>/'+A.length+'</small>',"Công việc xong","ok","l4:done"),"schedule");
   }
@@ -2187,7 +2187,7 @@ function renderAuth(){
   if(need)renderLogin();
   chip.hidden=!S.unit;
   if(S.unit){document.getElementById("ucName").textContent=S.unit.short;document.getElementById("ucRole").textContent=S.unit.role==="admin"?"Quản trị":S.unit.role==="leader"?"Chỉ xem":"Đơn vị";
-    document.getElementById("ucAdmin").hidden=!isAdmin();document.getElementById("ucBackup").hidden=!isAdmin();}
+    document.getElementById("ucAdmin").hidden=!isAdmin();document.getElementById("ucBackup").hidden=!isAdmin();var ui=document.getElementById("ucImport");if(ui)ui.hidden=!isAdmin();}
   ["addMs","addMeet","addReq"].forEach(function(id){var b=document.getElementById(id);if(b)b.hidden=!canCreate(id==="addMs"?"milestones":"meetings");});
   ["addLog","addIssue"].forEach(function(id){var b=document.getElementById(id);if(b)b.hidden=!canCreate(id==="addLog"?"logs":"issues");});
 }
