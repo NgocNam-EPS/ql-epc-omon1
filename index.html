@@ -1256,7 +1256,7 @@ function autoRecommend(){
   var R=S.ref,out=[];
   // L4 chậm theo gói
   PKGS.forEach(function(p){var arr=S.acts.filter(function(a){return a.pkg===p;});if(!arr.length)return;var k=pkgState(arr),w=wsum(arr,R);
-    if(k.k==="over")out.push("Gói "+p+" chậm "+Math.round(w.plan-w.act)+"% so với kế hoạch Rev.4: đề nghị đơn vị thi công bổ sung nhân lực, tăng ca để bắt kịp tiến độ.");});
+    if(k.k==="over")out.push("Gói "+p+" chậm "+Math.round(w.plan-w.act)+"% so với kế hoạch L4 (cập nhật 13/12/2026): đề nghị đơn vị thi công bổ sung nhân lực, tăng ca để bắt kịp tiến độ.");});
   // việc quá hạn theo đơn vị
   var by={};
   S.ms.forEach(function(m){if(st(m).k==="over"){(by[m.owner||"Khác"]=by[m.owner||"Khác"]||[]).push(m.title);}});
@@ -1823,7 +1823,25 @@ var XL=(function(){
     var mg=sh.merges&&sh.merges.length?'<mergeCells count="'+sh.merges.length+'">'+sh.merges.map(function(m){return '<mergeCell ref="'+m+'"/>';}).join("")+'</mergeCells>':"";
     var ps='<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'+(sh.landscape?'<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>':"");
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
-      (sh.landscape?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':"")+sv+'<sheetFormatPr defaultRowHeight="15"/>'+cols+'<sheetData>'+rows+'</sheetData>'+af+mg+ps+'</worksheet>';
+      (sh.landscape?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':"")+sv+'<sheetFormatPr defaultRowHeight="15"/>'+cols+'<sheetData>'+rows+'</sheetData>'+af+mg+ps+(sh.chart?'<drawing r:id="rId1"/>':"")+'</worksheet>';
+  }
+  function chartXml(c,sheetName){
+    var sn="'"+String(sheetName).replace(/'/g,"''")+"'!",n=c.cats.length;
+    function cache(vals,fmt){return '<c:numCache><c:formatCode>'+fmt+'</c:formatCode><c:ptCount val="'+n+'"/>'+vals.map(function(v,i){return v==null||v===""?"":'<c:pt idx="'+i+'"><c:v>'+v+'</c:v></c:pt>';}).join("")+'</c:numCache>';}
+    var catRef=sn+"$"+col(c.catCol)+"$"+(c.r0+1)+":$"+col(c.catCol)+"$"+(c.r0+n);
+    var ser=c.series.map(function(se,k){
+      var ref=sn+"$"+col(se.col)+"$"+(c.r0+1)+":$"+col(se.col)+"$"+(c.r0+n);
+      return '<c:ser><c:idx val="'+k+'"/><c:order val="'+k+'"/><c:tx><c:v>'+x(se.name)+'</c:v></c:tx><c:spPr><a:ln w="'+(se.w||28575)+'" cap="rnd"><a:solidFill><a:srgbClr val="'+se.color+'"/></a:solidFill>'+(se.dash?'<a:prstDash val="dash"/>':"")+'<a:round/></a:ln></c:spPr><c:marker><c:symbol val="none"/></c:marker>'+
+        '<c:cat><c:numRef><c:f>'+catRef+'</c:f>'+cache(c.cats.map(function(d){return serial(d);}),"dd/mm/yyyy")+'</c:numRef></c:cat><c:val><c:numRef><c:f>'+ref+'</c:f>'+cache(se.vals,"0.0%")+'</c:numRef></c:val><c:smooth val="0"/></c:ser>';
+    }).join("");
+    var tx=function(t,sz,b){return '<c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="'+sz+'" b="'+(b?1:0)+'"/></a:pPr><a:r><a:rPr lang="vi-VN" sz="'+sz+'" b="'+(b?1:0)+'"/><a:t>'+x(t)+'</a:t></a:r></a:p></c:rich></c:tx>';};
+    var grid='<c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E2E6EA"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart>'+
+      '<c:title>'+tx(c.title,1300,1)+'<c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>'+
+      '<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>'+ser+'<c:marker val="1"/><c:axId val="5001"/><c:axId val="5002"/></c:lineChart>'+
+      '<c:dateAx><c:axId val="5001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:numFmt formatCode="mm/yy" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:crossAx val="5002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblOffset val="100"/><c:baseTimeUnit val="days"/><c:majorUnit val="1"/><c:majorTimeUnit val="months"/></c:dateAx>'+
+      '<c:valAx><c:axId val="5002"/><c:scaling><c:orientation val="minMax"/><c:max val="1"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>'+grid+'<c:numFmt formatCode="0%" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="5001"/><c:crosses val="autoZero"/><c:crossBetween val="midCat"/><c:majorUnit val="0.25"/></c:valAx>'+
+      '</c:plotArea><c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="900"><a:latin typeface="Arial"/></a:defRPr></a:pPr><a:endParaRPr lang="vi-VN"/></a:p></c:txPr></c:chartSpace>';
   }
   function build(sheets){
     var files=[];
@@ -1833,6 +1851,14 @@ var XL=(function(){
     files.push({name:"xl/workbook.xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'+sheets.map(function(s,i){return '<sheet name="'+x(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';}).join("")+'</sheets>'+(defs?'<definedNames>'+defs+'</definedNames>':"")+'</workbook>'});
     files.push({name:"xl/_rels/workbook.xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map(function(s,i){return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';}).join("")+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'});
     sheets.forEach(function(s,i){files.push({name:"xl/worksheets/sheet"+(i+1)+".xml",data:sheetXml(s)});});
+    var nc=0;
+    sheets.forEach(function(s,i){if(!s.chart)return;nc++;var c=s.chart,a=c.anchor;
+      files.push({name:"xl/worksheets/_rels/sheet"+(i+1)+".xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing'+nc+'.xml"/></Relationships>'});
+      files.push({name:"xl/drawings/drawing"+nc+".xml",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:twoCellAnchor><xdr:from><xdr:col>'+a.c1+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+a.r1+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>'+a.c2+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+a.r2+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="'+(nc+1)+'" name="Chart '+nc+'"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>'});
+      files.push({name:"xl/drawings/_rels/drawing"+nc+".xml.rels",data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart'+nc+'.xml"/></Relationships>'});
+      files.push({name:"xl/charts/chart"+nc+".xml",data:chartXml(c,s.name)});
+    });
+    if(nc){var ct=files[0].data,add="";for(var q=1;q<=nc;q++)add+='<Override PartName="/xl/drawings/drawing'+q+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/><Override PartName="/xl/charts/chart'+q+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>';files[0].data=ct.replace("</Types>",add+"</Types>");}
     files.push({name:"xl/styles.xml",data:stylesXml()});
     return zip(files);
   }
@@ -1859,7 +1885,7 @@ function buildReportXlsx(){
   /* 1. Tổng hợp */
   var rows=[],merges=[],r;
   rows.push([{v:"BÁO CÁO TIẾN ĐỘ – DỰ ÁN EPC Ô MÔN I (PHẦN VIỆC EPS)",s:T.title}]);
-  rows.push([{v:"Ngày xét: "+fmt(R)+"   ·   Xuất lúc: "+stampTxt+"   ·   Kế hoạch: Time Schedule Level 4 – EPS scope – Rev.4",s:T.sub}]);
+  rows.push([{v:"Ngày xét: "+fmt(R)+"   ·   Xuất lúc: "+stampTxt+"   ·   Kế hoạch: Tiến độ L4 cập nhật 13/12/2026",s:T.sub}]);
   rows.push(null);
   rows.push([{v:"1. TIẾN ĐỘ THI CÔNG THEO GÓI (L4)",s:T.h2}]);
   rows.push(["Gói công việc","Bắt đầu KH","Kết thúc KH","Số công việc","Đã xong","Chậm / quá hạn","% kế hoạch","% thực tế","Chênh lệch","Trạng thái"].map(function(h){return {v:h,s:T.head};}));
@@ -1976,6 +2002,26 @@ function buildReportXlsx(){
   S.meets.slice().sort(function(a,b){return b.date.localeCompare(a.date);}).forEach(function(m){var its=S.acts2.filter(function(a){return a.meetingId===m.id;});
     rows6.push([D(m.date),{v:m.type,s:T.txt},{v:m.title||"",s:T.wrap},{v:m.summary||"",s:T.wrap},{v:m.place||"",s:T.wrap},{v:m.attendees||"",s:T.wrap},{v:its.length,s:T.num},{v:its.filter(function(a){return a.status==="Hoàn thành";}).length,s:T.num},{v:fnames(m),s:T.wrap}]);});
   sheets.splice(3,0,{name:"Họp CĐT-LLM - Yêu cầu",cols:[9,11,26,50,8,12,16,11,20,12,40,30,26],rows:rows6,freeze:{r:4,c:0},autoFilter:S.acts2.length?"A4:M"+(4+S.acts2.length):null,landscape:1});
+  /* Đường cong S */
+  if(S.acts.length){
+    var spc=span(S.acts),pts=[],dd=spc.s;
+    while(dd<spc.f){pts.push(dd);dd=addDays(dd,7);}
+    pts.push(spc.f);if(R>spc.s&&R<spc.f&&pts.indexOf(R)<0){pts.push(R);pts.sort();}
+    var endA=R<spc.f?R:spc.f,wr=wsum(S.acts,R);
+    var srows=[[{v:"ĐƯỜNG CONG S – TIẾN ĐỘ THỰC TẾ SO VỚI KẾ HOẠCH (L4)",s:T.title}],
+      [{v:"Ngày xét: "+fmt(R)+"   ·   Kế hoạch: "+fmt(spc.s)+" → "+fmt(spc.f)+"   ·   Tại ngày xét: kế hoạch "+wr.plan.toFixed(1)+"%, thực tế "+wr.act.toFixed(1)+"%",s:T.sub}],
+      [{v:"% tính theo trọng số số ngày của từng công việc. Thực tế dựng lại từ ngày bắt đầu/kết thúc thực tế và % hoàn thành đã cập nhật.",s:T.note}],
+      ["Ngày","% Kế hoạch","% Thực tế","Ghi chú"].map(function(h){return {v:h,s:T.head};})];
+    var r0=srows.length,kv=[],av=[];
+    pts.forEach(function(d){
+      var p=Math.round(wsum(S.acts,d).plan*10)/1000,a=d<=endA&&R>=spc.s?Math.round(actualAt(S.acts,d)*10)/1000:null;
+      kv.push(p);av.push(a);
+      srows.push([D(d),{v:p,s:T.pct1},a==null?{v:"",s:T.pct1}:{v:a,s:T.pct1},{v:d===R?"Ngày xét":"",s:T.txt}]);
+    });
+    sheets.splice(1,0,{name:"Đường cong S",cols:[13,12,12,12],rows:srows,freeze:{r:4,c:0},landscape:1,
+      chart:{title:"Tiến độ thực tế so với kế hoạch (L4)",r0:r0,catCol:0,cats:pts,anchor:{c1:5,r1:3,c2:17,r2:27},
+        series:[{name:"Kế hoạch",col:1,vals:kv,color:"1D5A8C",dash:1},{name:"Thực tế",col:2,vals:av,color:"E07B24",w:34925}]}});
+  }
   return XL.build(sheets);
 }
 
@@ -2003,7 +2049,7 @@ function projectContext(){
   var R=S.ref,L=[];
   L.push("DỰ ÁN: EPC chuyển đổi nhiên liệu NMNĐ Ô Môn I sử dụng khí Lô B – phạm vi EPS. Ngày xét (coi là hôm nay): "+fmt(R)+".");
   if(S.acts.length){var W=wsum(S.acts,R),SP=span(S.acts);
-    L.push("\nA. TIẾN ĐỘ THI CÔNG LEVEL 4 (Rev.4, lịch 7 ngày/tuần) "+fmt(SP.s)+"–"+fmt(SP.f)+": thực tế "+W.act.toFixed(1)+"%, kế hoạch "+W.plan.toFixed(1)+"%.");
+    L.push("\nA. TIẾN ĐỘ THI CÔNG LEVEL 4 (cập nhật 13/12/2026, lịch 7 ngày/tuần) "+fmt(SP.s)+"–"+fmt(SP.f)+": thực tế "+W.act.toFixed(1)+"%, kế hoạch "+W.plan.toFixed(1)+"%.");
     PKGS.forEach(function(p){var arr=S.acts.filter(function(a){return a.pkg===p;});if(!arr.length)return;var w=wsum(arr,R),sp=span(arr);L.push("- Gói "+p+": "+fmt(sp.s)+"–"+fmt(sp.f)+", TT "+w.act.toFixed(1)+"% / KH "+w.plan.toFixed(1)+"%, "+pkgState(arr).label);});
     L.push("Công việc (gói | mục | tên EN / VI | KH bắt đầu–kết thúc | thực tế | %KH/%TT | trạng thái | ghi chú):");
     S.acts.slice().sort(function(a,b){return a.order-b.order;}).forEach(function(a){var s=ast(a);
