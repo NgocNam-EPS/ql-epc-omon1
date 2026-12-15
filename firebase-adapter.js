@@ -1,6 +1,6 @@
 /* Cầu nối: cung cấp cho ứng dụng các dịch vụ dữ liệu, file, tải về
    giống như khi chạy trên Claude, nhưng dùng Firebase. Không cần sửa. */
-const V = "10.12.2", B = "https://www.gstatic.com/firebasejs/" + V + "/";
+const V = (window.APP_OPTIONS && window.APP_OPTIONS.ai) ? (window.APP_OPTIONS.sdk || "12.19.0") : "10.12.2", B = "https://www.gstatic.com/firebasejs/" + V + "/";
 const none = { use: () => null };
 try {
   const cfg = window.FIREBASE_CONFIG || {}, opt = window.APP_OPTIONS || {};
@@ -8,7 +8,13 @@ try {
   const { initializeApp } = await import(B + "firebase-app.js");
   const A = await import(B + "firebase-auth.js");
   const F = await import(B + "firebase-firestore.js");
-  const app = initializeApp(cfg), auth = A.getAuth(app), fs = F.getFirestore(app);
+  const app = initializeApp(cfg);
+  if (opt.ai && opt.recaptchaKey) {
+    try { const AC = await import(B + "firebase-app-check.js");
+      AC.initializeAppCheck(app, { provider: new AC.ReCaptchaV3Provider(opt.recaptchaKey), isTokenAutoRefreshEnabled: true });
+    } catch (e) { console.warn("App Check", e); }
+  }
+  const auth = A.getAuth(app), fs = F.getFirestore(app);
   let SM = null, storage = null;
   if (opt.useStorage) { SM = await import(B + "firebase-storage.js"); storage = SM.getStorage(app); }
 
@@ -91,6 +97,39 @@ try {
     };
   }
 
+  /* Trợ lý AI: Gemini qua Firebase AI Logic (gói miễn phí Spark) */
+  let AIM = null;
+  const sampleApi = opt.ai ? async (input, o = {}) => {
+    if (!AIM) { const AI = await import(B + "firebase-ai.js");
+      const ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() });
+      AIM = (sys) => AI.getGenerativeModel(ai, { model: opt.aiModel || "gemini-3.8-flash", systemInstruction: sys,
+        generationConfig: { maxOutputTokens: 4096, temperature: 0.3 } }); }
+    const msgs = input.slice(), sys = msgs.length && msgs[0].role === "user" && msgs.length > 1 ? msgs.shift().content : "";
+    const contents = [];
+    msgs.forEach(m => { const role = m.role === "assistant" ? "model" : "user", t = String(m.content || "");
+      if (contents.length && contents[contents.length - 1].role === role) contents[contents.length - 1].parts[0].text += "\n\n" + t;
+      else contents.push({ role, parts: [{ text: t }] }); });
+    while (contents.length && contents[0].role !== "user") contents.shift();
+    let text = "";
+    try {
+      const r = await AIM(sys).generateContentStream({ contents });
+      for await (const ch of r.stream) {
+        if (o.signal && o.signal.aborted) throw { code: "cancelled", text };
+        let t = ""; try { t = ch.text(); } catch (e) {}
+        if (t) { text += t; o.onText && o.onText({ text }); }
+      }
+      const fin = await r.response; let fr = "";
+      try { fr = fin.candidates && fin.candidates[0] && fin.candidates[0].finishReason; } catch (e) {}
+      if (!text && fr === "SAFETY") throw { code: "refused" };
+      return { text, truncated: fr === "MAX_TOKENS" };
+    } catch (e) {
+      if (e && e.code === "cancelled" || e && e.code === "refused") throw e;
+      const m = String((e && e.message) || e);
+      console.error("AI", e);
+      throw { code: /quota|429|exhaust/i.test(m) ? "rate_limited" : /app.?check|permission|403|unauth/i.test(m) ? "not_granted" : "upstream_error", text, message: m };
+    }
+  } : null;
+
   const downloadsApi = { save: async ({ filename, data }) => {
     const blob = data instanceof Blob ? data : new Blob([data]);
     const u = URL.createObjectURL(blob), a = document.createElement("a");
@@ -107,7 +146,7 @@ try {
   const userApi = { id: async () => user ? user.uid : null, can: async () => !!user, isOwner: async () => false, canEdit: async () => !!user,
     me: async () => ({ id: user && user.uid, name: "", email: user && user.email }) };
   window.__fbResolve({ use: n => n === "db" ? (user ? dbApi : null) : n === "assets" ? (user ? assetsApi : null)
-    : n === "downloads" ? downloadsApi : n === "user" ? userApi : null });
+    : n === "downloads" ? downloadsApi : n === "user" ? userApi : n === "sample" ? (user ? sampleApi : null) : null });
 } catch (e) {
   console.error(e);
   window.__fbError = e && e.message === "CONFIG" ? "Chưa cấu hình Firebase: hãy sửa file firebase-config.js." : "Không khởi động được Firebase: " + ((e && e.message) || e);

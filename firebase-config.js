@@ -19,5 +19,10 @@ window.APP_OPTIONS = {
   emailDomain: "epc-omon1.app",
   /* true  = tải file lên Firebase Storage (cần gói Blaze, xem README)
      false = không tải file, chỉ gắn link Google Drive / OneDrive */
-  useStorage: false
+  useStorage: false,
+  /* Trợ lý AI (Gemini qua Firebase AI Logic). Bật: ai: true và điền khoá
+     reCAPTCHA v3 (site key) đã đăng ký trong Firebase > App Check. */
+  ai: false,
+  recaptchaKey: "",
+  aiModel: "gemini-3.8-flash"
 };

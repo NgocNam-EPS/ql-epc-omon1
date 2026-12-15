@@ -2113,7 +2113,7 @@ function cbRender(){
   box.scrollTop=box.scrollHeight;
 }
 function cbErrText(c){
-  return c==="not_granted"?"Bạn chưa cho phép ứng dụng dùng Claude, nên trợ lý chưa trả lời được. Hãy gửi lại câu hỏi và chọn Cho phép."
+  return c==="not_granted"?(window.FBMODE?"Trợ lý AI chưa được bật đầy đủ trên Firebase (AI Logic / App Check). Báo Admin kiểm tra.":"Bạn chưa cho phép ứng dụng dùng Claude, nên trợ lý chưa trả lời được. Hãy gửi lại câu hỏi và chọn Cho phép.")
    :c==="sampling_disabled"||c==="capability_disabled"||c==="not_declared"?"Tài khoản này chưa dùng được trợ lý."
    :c==="rate_limited"?"Đã hỏi quá nhiều trong thời gian ngắn hoặc hết hạn mức sử dụng. Thử lại sau ít phút."
    :c==="session_expired"?"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."
