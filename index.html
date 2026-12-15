@@ -377,6 +377,7 @@ body.noscroll{overflow:hidden}
 .g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);opacity:.6;z-index:1;pointer-events:none}
 .warnlist{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
 @media (max-width:640px){.g-info{width:260px;grid-template-columns:1fr 40px}.g-info .c.d1,.g-info .c.d2{display:none}}
+.pctrow label{display:block;margin-bottom:6px}.pctbox{display:flex;align-items:center;gap:8px}.pctbox input[type=number]{width:84px;flex:none;font-size:18px;font-weight:700;text-align:right;padding:6px 8px}.pctbox span{font-weight:700;margin-right:6px}.pctbox input[type=range]{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -1011,15 +1012,19 @@ function openAct(id){
    '<label for="a_as">Bắt đầu thực tế<input id="a_as" type="date" name="actStart" value="'+esc(a.actStart||"")+'"></label>'+
    '<label for="a_af">Kết thúc thực tế<input id="a_af" type="date" name="actFinish" value="'+esc(a.actFinish||"")+'"></label>'+
    '<label class="full" for="a_ow">Đơn vị thực hiện<select id="a_ow" name="owner"'+(isEditor()?"":" disabled")+'>'+opts(OWNERS,a.owner)+'</select></label>'+
-   '<label class="full" for="a_p">% hoàn thành thực tế: <output id="a_po">'+actPct(a)+'%</output><input id="a_p" type="range" min="0" max="100" step="5" name="pct" value="'+actPct(a)+'"></label>'+
+   '<div class="full pctrow"><label for="a_pn">% hoàn thành thực tế</label><div class="pctbox"><input id="a_pn" type="number" inputmode="numeric" min="0" max="100" step="1" value="'+actPct(a)+'" aria-label="Nhập % hoàn thành"><span>%</span><input id="a_p" type="range" min="0" max="100" step="1" name="pct" value="'+actPct(a)+'" aria-label="Kéo % hoàn thành"></div></div>'+
    '<label class="full" for="a_n">Ghi chú / nguyên nhân chậm<textarea id="a_n" name="note">'+esc(a.note||"")+'</textarea></label>'+
    '<p class="note full" style="margin:0">Đổi ngày kế hoạch chỉ khi có bản tiến độ sửa đổi được duyệt.'+(a.updated?' Cập nhật lần cuối: '+new Date(a.updated).toLocaleString("vi-VN")+'.':"")+'</p>'+
    attachBlock("biên bản nghiệm thu, ảnh hiện trường, kết quả NDT…")+
    '<div class="full" id="ftslot"></div></form>');
   var form=document.getElementById("mf");form.querySelector("#ftslot").innerHTML=foot(false);wireAttach("activities",a,false);lockForm(form);if(!isEditor()){form.querySelector("#a_s").disabled=true;form.querySelector("#a_f").disabled=true;}
-  var pr=form.querySelector("#a_p"),po=form.querySelector("#a_po"),af=form.querySelector("#a_af"),as=form.querySelector("#a_as");
-  pr.addEventListener("input",function(){po.textContent=pr.value+"%";if(+pr.value>0&&!as.value)as.value=S.ref;if(+pr.value>=100&&!af.value)af.value=S.ref;});
-  af.addEventListener("change",function(){if(af.value){pr.value=100;po.textContent="100%";if(!as.value)as.value=af.value;}});
+  var pr=form.querySelector("#a_p"),po=form.querySelector("#a_pn"),af=form.querySelector("#a_af"),as=form.querySelector("#a_as");
+  function pctSet(v,from){v=Math.max(0,Math.min(100,Math.round(+v||0)));if(from!=="n")po.value=v;pr.value=v;if(v>0&&!as.value)as.value=S.ref;if(v>=100&&!af.value)af.value=S.ref;}
+  pr.addEventListener("input",function(){pctSet(pr.value,"r");});
+  po.addEventListener("input",function(){if(po.value!=="")pctSet(po.value,"n");});
+  po.addEventListener("change",function(){pctSet(po.value);});
+  po.addEventListener("focus",function(){po.select();});
+  af.addEventListener("change",function(){if(af.value){pctSet(100);if(!as.value)as.value=af.value;}});
   wire(form,function(fd){
     var y=clone(a);
     if(isEditor()){y.start=fd.get("start");y.finish=fd.get("finish");y.owner=fd.get("owner")||y.owner;}
