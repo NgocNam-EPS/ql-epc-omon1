@@ -378,7 +378,7 @@ body.noscroll{overflow:hidden}
 .warnlist{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
 @media (max-width:640px){.g-info{width:260px;grid-template-columns:1fr 40px}.g-info .c.d1,.g-info .c.d2{display:none}}
 .pctrow label{display:block;margin-bottom:6px}.pctbox{display:flex;align-items:center;gap:8px}.pctbox input[type=number]{width:84px;flex:none;font-size:18px;font-weight:700;text-align:right;padding:6px 8px}.pctbox span{font-weight:700;margin-right:6px}.pctbox input[type=range]{flex:1;min-width:0}
-.scurveF{margin:4px 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.scurveF .sf-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.scurveF h3{margin:0;font-size:16px}.scurveF .sf-body{max-width:760px}
+.scurveF{margin:4px 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.scurveF .sf-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.scurveF h3{margin:0;font-size:16px}.scurveF .sf-body{max-width:600px}
 </style>
 </head>
 <body>
@@ -1957,7 +1957,7 @@ function buildReportXlsx(){
     var refWeek=-1;weeks.forEach(function(ws,i){if(R>=ws&&R<=addDays(ws,6))refWeek=i;});
     var H=["Gói công việc","Mục","STT","Work item (EN)","Công việc (VI)","Ca","Bắt đầu KH","Kết thúc KH","Số ngày","Bắt đầu TT","Kết thúc TT","% KH","% TT","Chênh lệch","Trạng thái","Ghi chú","File đính kèm"];
     var NC=H.length;
-    var rows2=[[{v:"TIẾN ĐỘ THI CÔNG LEVEL 4 – EPS SCOPE – REV.4",s:T.title}],[{v:"Ngày xét: "+fmt(R)+" · Gantt theo tuần (bắt đầu thứ Hai): xám = kế hoạch, xanh = phần đã thực hiện, đỏ = chậm, xanh lá = hoàn thành; cột đỏ là tuần của ngày xét.",s:T.sub}],null];
+    var rows2=[[{v:"TIẾN ĐỘ THI CÔNG LEVEL 4 – EPS SCOPE (cập nhật 13/12/2026)",s:T.title}],[{v:"Ngày xét: "+fmt(R)+" · Gantt theo tuần (bắt đầu thứ Hai): xám = kế hoạch, xanh = phần đã thực hiện, đỏ = chậm, xanh lá = hoàn thành; cột đỏ là tuần của ngày xét.",s:T.sub}],null];
     var hr=H.map(function(h){return {v:h,s:T.head};});
     weeks.forEach(function(ws,i){var a=ws.split("-");hr.push({v:a[2]+"/"+a[1]+(a[1]==="01"&&+a[2]<=7?"/"+a[0].slice(2):""),s:i===refWeek?T.headToday:T.headRot});});
     rows2.push(hr);
@@ -2029,24 +2029,47 @@ function buildReportXlsx(){
     rows6.push([D(m.date),{v:m.type,s:T.txt},{v:m.title||"",s:T.wrap},{v:m.summary||"",s:T.wrap},{v:m.place||"",s:T.wrap},{v:m.attendees||"",s:T.wrap},{v:its.length,s:T.num},{v:its.filter(function(a){return a.status==="Hoàn thành";}).length,s:T.num},{v:fnames(m),s:T.wrap}]);});
   sheets.splice(3,0,{name:"Họp CĐT-LLM - Yêu cầu",cols:[9,11,26,50,8,12,16,11,20,12,40,30,26],rows:rows6,freeze:{r:4,c:0},autoFilter:S.acts2.length?"A4:M"+(4+S.acts2.length):null,landscape:1});
   /* Đường cong S */
-  if(S.acts.length){
-    var spc=span(S.acts),pts=[],dd=spc.s;
+  function scData(acts){
+    var spc=span(acts),pts=[],dd=spc.s;
     while(dd<spc.f){pts.push(dd);dd=addDays(dd,7);}
     pts.push(spc.f);if(R>spc.s&&R<spc.f&&pts.indexOf(R)<0){pts.push(R);pts.sort();}
-    var endA=R<spc.f?R:spc.f,wr=wsum(S.acts,R);
+    var endA=R<spc.f?R:spc.f,kv=[],av=[];
+    pts.forEach(function(d){kv.push(Math.round(wsum(acts,d).plan*10)/1000);av.push(d<=endA&&R>=spc.s?Math.round(actualAt(acts,d)*10)/1000:null);});
+    return {spc:spc,pts:pts,kv:kv,av:av,wr:wsum(acts,R)};
+  }
+  function scRows(sd){return sd.pts.map(function(d,i){return [D(d),{v:sd.kv[i],s:T.pct1},sd.av[i]==null?{v:"",s:T.pct1}:{v:sd.av[i],s:T.pct1},{v:d===R?"Ngày xét":"",s:T.txt}];});}
+  function scChart(title,sd,r0,anchor){return {title:title,r0:r0,catCol:0,cats:sd.pts,anchor:anchor,
+    series:[{name:"Kế hoạch",col:1,vals:sd.kv,color:"1D5A8C",dash:1},{name:"Thực tế",col:2,vals:sd.av,color:"E07B24",w:34925}]};}
+  var SCH=["Ngày","% Kế hoạch","% Thực tế","Ghi chú"];
+  if(S.acts.length){
+    var sd=scData(S.acts);
     var srows=[[{v:"ĐƯỜNG CONG S – TIẾN ĐỘ THỰC TẾ SO VỚI KẾ HOẠCH (L4)",s:T.title}],
-      [{v:"Ngày xét: "+fmt(R)+"   ·   Kế hoạch: "+fmt(spc.s)+" → "+fmt(spc.f)+"   ·   Tại ngày xét: kế hoạch "+wr.plan.toFixed(1)+"%, thực tế "+wr.act.toFixed(1)+"%",s:T.sub}],
+      [{v:"Ngày xét: "+fmt(R)+"   ·   Kế hoạch: "+fmt(sd.spc.s)+" → "+fmt(sd.spc.f)+"   ·   Tại ngày xét: kế hoạch "+sd.wr.plan.toFixed(1)+"%, thực tế "+sd.wr.act.toFixed(1)+"%",s:T.sub}],
       [{v:"% tính theo trọng số số ngày của từng công việc. Thực tế dựng lại từ ngày bắt đầu/kết thúc thực tế và % hoàn thành đã cập nhật.",s:T.note}],
-      ["Ngày","% Kế hoạch","% Thực tế","Ghi chú"].map(function(h){return {v:h,s:T.head};})];
-    var r0=srows.length,kv=[],av=[];
-    pts.forEach(function(d){
-      var p=Math.round(wsum(S.acts,d).plan*10)/1000,a=d<=endA&&R>=spc.s?Math.round(actualAt(S.acts,d)*10)/1000:null;
-      kv.push(p);av.push(a);
-      srows.push([D(d),{v:p,s:T.pct1},a==null?{v:"",s:T.pct1}:{v:a,s:T.pct1},{v:d===R?"Ngày xét":"",s:T.txt}]);
-    });
+      SCH.map(function(h){return {v:h,s:T.head};})];
+    var r0=srows.length;srows=srows.concat(scRows(sd));
     sheets.splice(1,0,{name:"Đường cong S",cols:[13,12,12,12],rows:srows,freeze:{r:4,c:0},landscape:1,
-      chart:{title:"Tiến độ thực tế so với kế hoạch (L4)",r0:r0,catCol:0,cats:pts,anchor:{c1:5,r1:3,c2:17,r2:27},
-        series:[{name:"Kế hoạch",col:1,vals:kv,color:"1D5A8C",dash:1},{name:"Thực tế",col:2,vals:av,color:"E07B24",w:34925}]}});
+      chart:scChart("Tiến độ thực tế so với kế hoạch (L4)",sd,r0,{c1:5,r1:3,c2:17,r2:27})});
+    /* Theo bộ lọc đang chọn trên tab Tiến độ L4 */
+    var sel=l4Sel();
+    if(sel&&sel.list.length){
+      var fl=sel.list.slice().sort(function(a,b){return a.order-b.order;}),fd=scData(fl);
+      var frows=[[{v:"ĐƯỜNG CONG S THEO BỘ LỌC: "+sel.label,s:T.title}],
+        [{v:"Ngày xét: "+fmt(R)+"   ·   "+fl.length+" công việc   ·   Kế hoạch: "+fmt(fd.spc.s)+" → "+fmt(fd.spc.f)+"   ·   Tại ngày xét: kế hoạch "+fd.wr.plan.toFixed(1)+"%, thực tế "+fd.wr.act.toFixed(1)+"%, chênh lệch "+(fd.wr.act-fd.wr.plan).toFixed(1)+"%",s:T.sub}],
+        [{v:"Bộ lọc lấy theo lựa chọn trên tab Tiến độ thi công L4 lúc xuất file (gói công việc, đơn vị thực hiện, từ khoá tìm).",s:T.note}],
+        SCH.map(function(h){return {v:h,s:T.head};})];
+      var fr0=frows.length;frows=frows.concat(scRows(fd));
+      var lr=Math.max(frows.length,29)+1;while(frows.length<lr)frows.push(null);
+      frows.push([{v:"DANH SÁCH CÔNG VIỆC THEO BỘ LỌC",s:T.sub}]);
+      var LH=["Gói công việc","Mục","STT","Đơn vị","Công việc (EN)","Công việc (VI)","Bắt đầu KH","Kết thúc KH","Số ngày","Bắt đầu TT","Kết thúc TT","% KH","% TT","Chênh lệch","Trạng thái","Ghi chú"];
+      var hdr=frows.length;frows.push(LH.map(function(h){return {v:h,s:T.head};}));
+      fl.forEach(function(a){var st=ast(a);
+        frows.push([{v:a.pkg,s:T.wrap},{v:a.sec,s:T.num},{v:a.no,s:T.num},{v:a.owner||"",s:T.txt},{v:a.title,s:T.wrap},{v:viA(a),s:T.vi},D(a.start),D(a.finish),{v:a.dur,s:T.num},D(a.actStart),D(a.actFinish),{v:st.plan/100,s:T.pct},{v:st.pct/100,s:T.pct},{v:(st.pct-st.plan)/100,s:T.pct},stc(st.k,st.label),{v:a.note||"",s:T.wrap}]);
+      });
+      sheets.splice(2,0,{name:"S theo bộ lọc",cols:[13,12,12,12,40,40,11,11,8,11,11,8,8,9,18,30],rows:frows,landscape:1,
+        autoFilter:"A"+(hdr+1)+":P"+frows.length,
+        chart:scChart("Đường cong S – "+sel.label,fd,fr0,{c1:4,r1:3,c2:9,r2:27})});
+    }
   }
   return XL.build(sheets);
 }
