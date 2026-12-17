@@ -378,6 +378,7 @@ body.noscroll{overflow:hidden}
 .warnlist{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
 @media (max-width:640px){.g-info{width:260px;grid-template-columns:1fr 40px}.g-info .c.d1,.g-info .c.d2{display:none}}
 .pctrow label{display:block;margin-bottom:6px}.pctbox{display:flex;align-items:center;gap:8px}.pctbox input[type=number]{width:84px;flex:none;font-size:18px;font-weight:700;text-align:right;padding:6px 8px}.pctbox span{font-weight:700;margin-right:6px}.pctbox input[type=range]{flex:1;min-width:0}
+.scurveF{margin:4px 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.scurveF .sf-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.scurveF h3{margin:0;font-size:16px}.scurveF .sf-body{max-width:760px}
 </style>
 </head>
 <body>
@@ -484,6 +485,7 @@ body.noscroll{overflow:hidden}
           <button class="btn sm" type="button" id="btnXlsx2">Xuất Excel</button>
           <div class="legend"><span><i style="background:var(--idle-soft);border:1px solid var(--idle)"></i>Kế hoạch</span><span><i style="background:var(--accent)"></i>% thực tế</span><span><i style="background:var(--bad)"></i>Chậm</span><span><i style="background:var(--ink);height:3px"></i>Thời gian thực tế</span></div>
         </div>
+        <div class="scurveF" id="scurveF" hidden></div>
         <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
       </div>
     </div>
@@ -900,8 +902,26 @@ function actPctAt(a,d){
   return endPct*(diff(d,st0)+1)/(diff(end,st0)+1);
 }
 function actualAt(acts,d){var w=0,p=0;acts.forEach(function(a){w+=a.dur;p+=a.dur*actPctAt(a,d);});return w?p/w:0;}
-function renderSCurve(){
-  var el=document.getElementById("scurve"),acts=S.acts;
+function renderSCurve(){drawSCurve(document.getElementById("scurve"),S.acts,"Kế hoạch (cập nhật 13/12/2026)");renderSCurveF();}
+function l4Sel(){
+  var q=document.getElementById("aQ").value.trim().toLowerCase(),pk=document.getElementById("aPkg").value,aow=document.getElementById("aOwner").value;
+  if(!q&&!pk&&!aow)return null;
+  var list=S.acts.filter(function(a){
+    if(pk&&a.pkg!==pk)return false;if(aow&&a.owner!==aow)return false;
+    if(q&&(a.title+" "+viA(a)+" "+a.secName+" "+vi(a.secName)+" "+(a.note||"")).toLowerCase().indexOf(q)<0)return false;return true;});
+  return {list:list,label:[pk,aow,q?"“"+document.getElementById("aQ").value.trim()+"”":""].filter(Boolean).join(" · ")};
+}
+function renderSCurveF(){
+  var box=document.getElementById("scurveF");if(!box)return;
+  var sel=S.acts.length?l4Sel():null;
+  if(!sel){box.hidden=true;box.innerHTML="";return;}
+  box.hidden=false;
+  if(!sel.list.length){box.innerHTML='<div class="sf-head"><h3>Đường cong S theo bộ lọc: '+esc(sel.label)+'</h3></div><div class="empty">Không có công việc nào khớp bộ lọc.</div>';return;}
+  var w=wsum(sel.list,S.ref),sp=span(sel.list);
+  box.innerHTML='<div class="sf-head"><h3>Đường cong S theo bộ lọc: '+esc(sel.label)+'</h3><span class="note">'+sel.list.length+' công việc · '+fmt(sp.s)+' → '+fmt(sp.f)+' · tại ngày xét: KH '+w.plan.toFixed(1)+'%, TT '+w.act.toFixed(1)+'%'+(w.act+0.05<w.plan?' <b style="color:var(--bad)">(chậm '+(w.plan-w.act).toFixed(1)+'%)</b>':"")+'</span></div><div class="sf-body"></div>';
+  drawSCurve(box.querySelector(".sf-body"),sel.list,"Kế hoạch – "+sel.label);
+}
+function drawSCurve(el,acts,planLabel){
   if(!acts.length){el.innerHTML='<div class="empty">Chưa có dữ liệu.</div>';return;}
   var sp=span(acts),s=toDate(sp.s),f=toDate(sp.f),T=(f-s)/86400000;
   var Wd=600,H=250,L=38,Rm=12,Tp=14,B=28,pw=Wd-L-Rm,ph=H-Tp-B;
@@ -933,7 +953,7 @@ function renderSCurve(){
   el.innerHTML='<svg viewBox="0 0 '+Wd+' '+H+'" role="img" aria-label="Tiến độ thực tế so với kế hoạch đã trình, thực tế tại ngày xét '+w.act.toFixed(1)+'%, kế hoạch '+w.plan.toFixed(1)+'%">'+g+
     '<path d="'+area+'" fill="var(--accent)" opacity=".08"/><polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4"/>'+
     '<circle cx="'+x(sp.f)+'" cy="'+y(100)+'" r="3" fill="var(--accent)"/>'+actLine+mk+'</svg>'+
-    '<div class="sc-legend"><span><i class="sw plan"></i>Kế hoạch (cập nhật 13/12/2026)</span><span><i class="sw act"></i>Thực tế (theo % đã cập nhật)</span><span><i class="sw day"></i>Ngày xét '+fmtS(R)+'</span></div>'+
+    '<div class="sc-legend"><span><i class="sw plan"></i>'+esc(planLabel)+'</span><span><i class="sw act"></i>Thực tế (theo % đã cập nhật)</span><span><i class="sw day"></i>Ngày xét '+fmtS(R)+'</span></div>'+
     '<div class="note">Kế hoạch: '+fmt(sp.s)+' → '+fmt(sp.f)+'. '+(R<sp.s?"Ngày xét trước ngày khởi công đầu tiên ("+fmt(sp.s)+"), đường thực tế sẽ hiện khi bắt đầu thi công.":"Đường thực tế dựng lại từ ngày bắt đầu/kết thúc thực tế và % hoàn thành của từng công việc.")+'</div>';
 }
 
@@ -960,6 +980,7 @@ function renderWarn(){
 }
 
 function renderGantt(){
+  renderSCurveF();
   var el=document.getElementById("gantt"),acts=S.acts,R=S.ref;
   if(!acts.length){el.innerHTML='<div class="empty" style="margin:12px">'+(S.loaded?"Chưa có dữ liệu tiến độ L4.":"Đang tải dữ liệu…")+'</div>';return;}
   var q=document.getElementById("aQ").value.trim().toLowerCase(),pk=document.getElementById("aPkg").value,f=document.getElementById("aSt").value;
